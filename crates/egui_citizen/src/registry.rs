@@ -2,6 +2,8 @@
 
 use std::collections::HashMap;
 
+use egui_mobius_reactive::Dynamic;
+
 use crate::message::{CitizenId, CitizenMessage};
 use crate::state::CitizenState;
 
@@ -53,6 +55,7 @@ use crate::state::CitizenState;
 pub struct Registry {
     citizens: HashMap<CitizenId, CitizenState>,
     message_queue: Vec<CitizenMessage>,
+    context: Dynamic<String>,
 }
 
 impl Registry {
@@ -61,6 +64,7 @@ impl Registry {
         Self {
             citizens: HashMap::new(),
             message_queue: Vec::new(),
+            context: Dynamic::new(String::new()),
         }
     }
 
@@ -117,6 +121,43 @@ impl Registry {
     /// Call this once per frame after `DockArea::show()` returns.
     /// Messages are consumed — calling again returns an empty vec
     /// until new messages are produced.
+    /// Set the application-wide context — the current "mode" of the whole
+    /// application (e.g. `"part"` vs `"circuit"` design mode). Every citizen
+    /// registered through [`add()`](Self::add) shares the ONE underlying
+    /// value and sees it on its next `state.context.get()`. A real change
+    /// queues [`CitizenMessage::ContextChanged`]; setting the current value
+    /// again is a no-op.
+    ///
+    /// ```rust
+    /// use egui_citizen::{CitizenMessage, Registry};
+    ///
+    /// let mut registry = Registry::new();
+    /// let state = registry.add().with_name("board");
+    ///
+    /// registry.set_context("circuit");
+    /// assert_eq!(state.context.get(), "circuit"); // shared handle
+    /// assert_eq!(registry.context(), "circuit");
+    ///
+    /// registry.set_context("circuit"); // unchanged — nothing queued
+    /// let msgs = registry.drain_messages();
+    /// assert_eq!(msgs.len(), 1);
+    /// assert!(matches!(&msgs[0],
+    ///     CitizenMessage::ContextChanged { context } if context == "circuit"));
+    /// ```
+    pub fn set_context(&mut self, context: impl Into<String>) {
+        let context = context.into();
+        if self.context.get() == context {
+            return;
+        }
+        self.context.set(context.clone());
+        self.message_queue.push(CitizenMessage::ContextChanged { context });
+    }
+
+    /// The current application-wide context (empty until first set).
+    pub fn context(&self) -> String {
+        self.context.get()
+    }
+
     pub fn drain_messages(&mut self) -> Vec<CitizenMessage> {
         std::mem::take(&mut self.message_queue)
     }
@@ -154,7 +195,9 @@ impl CitizenBuilder<'_> {
     /// `Dynamic<T>` fields, so changes made by the registry are visible to
     /// the panel immediately.
     pub fn with_name(self, name: impl Into<CitizenId>) -> CitizenState {
-        let state = CitizenState::new();
+        let mut state = CitizenState::new();
+        // Every registered citizen shares the registry's ONE context value.
+        state.context = self.registry.context.clone();
         self.registry.citizens.insert(name.into(), state.clone());
         state
     }

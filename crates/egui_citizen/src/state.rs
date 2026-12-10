@@ -40,6 +40,13 @@ pub struct CitizenState {
 
     /// Whether the citizen is currently visible.
     pub visible: Dynamic<bool>,
+
+    /// The application-wide context (the current "mode" — e.g. a part-design
+    /// vs circuit-design editor mode). Citizens registered through a
+    /// [`Registry`](crate::Registry) all share ONE underlying value, written
+    /// by `Registry::set_context()`; a standalone `CitizenState::new()`
+    /// carries its own private context. Empty until first set.
+    pub context: Dynamic<String>,
 }
 
 impl CitizenState {
@@ -51,6 +58,7 @@ impl CitizenState {
             moved: Dynamic::new(false),
             location: Dynamic::new([0.0, 0.0]),
             visible: Dynamic::new(false),
+            context: Dynamic::new(String::new()),
         }
     }
 }

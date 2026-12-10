@@ -42,6 +42,7 @@ fn format_citizen(msg: &CitizenMessage) -> String {
             "{} moved to [{:.1}, {:.1}]",
             id, location[0], location[1]
         ),
+        CitizenMessage::ContextChanged { context } => format!("context -> {}", context),
         CitizenMessage::VisibilityChanged { id, visible } => {
             format!("{} visible={}", id, visible)
         }
