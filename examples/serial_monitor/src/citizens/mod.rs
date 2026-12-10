@@ -47,5 +47,8 @@ fn format_citizen(msg: &CitizenMessage) -> String {
         CitizenMessage::VisibilityChanged { id, visible } => {
             format!("[citizen] {} visible={}", id, visible)
         }
+        CitizenMessage::ContextChanged { context } => {
+            format!("[citizen] context -> {context}")
+        }
     }
 }
