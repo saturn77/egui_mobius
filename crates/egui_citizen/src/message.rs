@@ -36,6 +36,10 @@ pub enum CitizenMessage {
 
     /// Citizen visibility changed (shown or hidden).
     VisibilityChanged { id: CitizenId, visible: bool },
+
+    /// The application-wide context changed (see `Registry::set_context`) —
+    /// not tied to one citizen; every registered citizen shares the context.
+    ContextChanged { context: String },
 }
 
 /// Unique string identifier for a citizen panel.

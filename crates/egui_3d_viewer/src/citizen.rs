@@ -607,7 +607,13 @@ impl ViewerCitizen {
             );
         }
 
-        ui.ctx().request_repaint();
+        // Repaint only while an interaction is in flight. egui already
+        // wakes on input, and an idle scene is static — an unconditional
+        // request here kept every host app repainting at full rate and
+        // pegged a core at idle.
+        if ui.ctx().input(|i| i.pointer.any_down()) || self.zoom_box_start.is_some() {
+            ui.ctx().request_repaint();
+        }
     }
 
     fn draw_axis_labels(
